@@ -1,0 +1,151 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+/* ============== GLOBAL ============== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: #0F0F0F;
+    color: white;
+    font-family: "Orbitron", sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    min-height: 100vh;
+    padding: 20px;
+}
+
+
+/* ============== LOGIN PANEL ============== */
+
+.login-container {
+    width: 100%;
+    max-width: 380px;
+
+    background: linear-gradient(135deg, #0C0C0C, #161616, #0C0C0C);
+    border: 2px solid #1E1E1E;
+    border-radius: 10px;
+
+    padding: 35px 25px;
+
+    text-align: center;
+
+    box-shadow: 0 0 25px rgba(255, 30, 0, 0.15);
+}
+
+
+/* ============== TITLE ============== */
+
+.login-container h2 {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: #FF1E00;
+
+    text-shadow: 0 0 12px rgba(255, 30, 0, 0.7);
+}
+
+.login-container p {
+    font-size: 12px;
+    color: #ccc;
+    margin: 8px 0 25px;
+    letter-spacing: 1px;
+}
+
+
+/* ============== FORM ============== */
+
+.login-container form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+
+/* Inputs */
+
+.login-container input {
+    width: 100%;
+
+    background-color: #0F0F0F;
+    border: 1px solid #1E1E1E;
+    border-radius: 5px;
+
+    padding: 12px;
+
+    color: white;
+    font-family: "Orbitron", sans-serif;
+    font-size: 13px;
+
+    outline: none;
+    transition: 0.2s ease;
+}
+
+.login-container input:focus {
+    border-color: #FF1E00;
+    box-shadow: 0 0 8px rgba(255, 30, 0, 0.4);
+}
+
+
+/* Button */
+
+.login-container button {
+    background: #FF1E00;
+
+    border: none;
+    border-radius: 5px;
+
+    padding: 12px;
+
+    font-weight: 700;
+    font-family: "Orbitron", sans-serif;
+
+    cursor: pointer;
+    color: black;
+
+    transition: 0.2s ease;
+}
+
+.login-container button:hover {
+    background: #ff3b22;
+    box-shadow: 0 0 12px rgba(255, 30, 0, 0.7);
+}
+
+
+/* ============== RESPONSIVE ============== */
+
+/* Small phones */
+@media (max-width: 360px) {
+
+    .login-container {
+        padding: 25px 18px;
+    }
+
+    .login-container h2 {
+        font-size: 22px;
+    }
+}
+
+
+/* Tablets */
+@media (min-width: 600px) {
+
+    .login-container {
+        max-width: 420px;
+    }
+}
+
+
+/* Large screens */
+@media (min-width: 1200px) {
+
+    .login-container {
+        max-width: 450px;
+    }
+}
