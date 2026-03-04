@@ -38,8 +38,8 @@ app.config["MAX_CONTENT_LENGTH"] = None
 
 #login creds 
 
-USERNAME = "dhruv"
-PASSWORD = "401107"
+USERNAME = "ADD YOUR USERNAME HERE"
+PASSWORD = "ADD YOUR PASSWORD HERE"
 
 
 @app.route("/login", methods=["GET", "POST"])
