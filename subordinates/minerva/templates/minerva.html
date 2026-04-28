@@ -11,15 +11,12 @@
 
 <div class="container">
 
-    <!-- HEADER -->
     <header>
         <h1>TARA</h1>
-        <p>System Interface — MINERVA</p>
+        <p>System Interface - MINERVA</p>
         <a href="/logout" style="color:#FF1E00; font-size:12px;">Logout</a>
     </header>
 
-
-    <!-- CHAT BOX -->
     <div class="chat-box">
 
         {% if user_msg %}
@@ -42,8 +39,6 @@
 
     </div>
 
-
-    <!-- CHAT FORM -->
     <form method="POST" action="/chat" class="input-box">
 
         <input
@@ -58,15 +53,10 @@
 
     </form>
 
-
-    <!-- ================= STORAGE ================= -->
-
     <hr>
 
     <h3>Storage</h3>
 
-
-    <!-- Upload -->
     <form
         method="POST"
         action="/upload"
@@ -80,8 +70,6 @@
 
     </form>
 
-
-    <!-- File List -->
     <div class="file-list">
 
         {% if files %}
@@ -94,9 +82,9 @@
 
                 <div class="file-actions">
 
-                    <a href="/download/{{ file }}">⬇</a>
+                    <a href="/download/{{ file }}">Download</a>
 
-                    <a href="/delete/{{ file }}">🗑</a>
+                    <a href="/delete/{{ file }}">Delete</a>
 
                 </div>
 

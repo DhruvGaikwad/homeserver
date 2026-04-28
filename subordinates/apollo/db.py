@@ -1,13 +1,22 @@
 import sqlite3
 import os
+from pathlib import Path
+
+from config import load_env
 
 
-DB_PATH = "data/apollo.db"
+load_env()
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+DB_PATH = Path(os.getenv("APOLLO_DB_PATH", BASE_DIR / "data" / "apollo.db"))
+
+if not DB_PATH.is_absolute():
+    DB_PATH = BASE_DIR / DB_PATH
 
 
 def init_db():
 
-    os.makedirs("data", exist_ok=True)
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()

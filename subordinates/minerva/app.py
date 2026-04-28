@@ -1,18 +1,25 @@
 from flask import Flask, render_template, request, redirect, session, send_from_directory
 import os
 import requests
-
-
+import sys
 
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
+sys.path.insert(0, BASE_DIR)
+
+from config import load_env, project_path
 
 
-# makes sure that file storage exists and is always in the same place 
+load_env()
 
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "files_storage")
 
-TARA_URL = "http://127.0.0.1:5001/command"
+# makes sure that file storage exists and is always in the same place
+
+UPLOAD_FOLDER = project_path("UPLOAD_FOLDER", "files_storage")
+
+TARA_URL = os.getenv("TARA_URL", "http://127.0.0.1:5001/command")
+MINERVA_HOST = os.getenv("MINERVA_HOST", "0.0.0.0")
+MINERVA_PORT = int(os.getenv("MINERVA_PORT", "5000"))
 
 
 # app setup 
@@ -22,7 +29,7 @@ app = Flask(
     static_folder="static"
 )
 
-app.secret_key = "4011070401107" # prevents tampering with the session cookie  
+app.secret_key = os.getenv("MINERVA_SECRET_KEY", "local-dev-change-this-secret")
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax" # not really needed but just in case to avoid CSRF issues (attacks from external sites)
 app.config["SESSION_COOKIE_SECURE"] = False #sends only on http do NOT set to true if not https setup 
 app.config["SESSION_COOKIE_HTTPONLY"] = True # prevents malicious js scripts from messing with the cookies 
@@ -36,10 +43,10 @@ app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = None
 
 
-#login creds 
+#login creds
 
-USERNAME = "ADD YOUR USERNAME HERE"
-PASSWORD = "ADD YOUR PASSWORD HERE"
+USERNAME = os.getenv("MINERVA_USERNAME", "admin")
+PASSWORD = os.getenv("MINERVA_PASSWORD", "change-this-password")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -77,7 +84,7 @@ def dashboard():
     if not auth_required():
         return redirect("/login")
 
-    files = os.listdir(UPLOAD_FOLDER)
+    files = sorted(os.listdir(UPLOAD_FOLDER))
 
     return render_template(
         "minerva.html",
@@ -115,7 +122,7 @@ def chat():
     except Exception:
         reply = "TARA server offline."
 
-    files = os.listdir(UPLOAD_FOLDER)
+    files = sorted(os.listdir(UPLOAD_FOLDER))
 
     return render_template(
         "minerva.html",
@@ -138,10 +145,13 @@ def upload():
 
     file = request.files.get("file")
 
-    if not file:
+    if not file or not file.filename:
         return redirect("/")
 
     filename = secure_filename(file.filename)
+
+    if not filename:
+        return redirect("/")
 
     path = os.path.join(UPLOAD_FOLDER, filename)
 
@@ -167,7 +177,12 @@ def download(name):
     if not auth_required():
         return redirect("/login")
 
-    return send_from_directory(UPLOAD_FOLDER, name, as_attachment=True)
+    filename = secure_filename(name)
+
+    if not filename:
+        return redirect("/")
+
+    return send_from_directory(UPLOAD_FOLDER, filename, as_attachment=True)
 
 
 #delete
@@ -178,7 +193,11 @@ def delete(name):
     if not auth_required():
         return redirect("/login")
 
-    path = os.path.join(UPLOAD_FOLDER, name)
+    filename = secure_filename(name)
+    if not filename:
+        return redirect("/")
+
+    path = os.path.join(UPLOAD_FOLDER, filename)
 
     if os.path.exists(path):
         os.remove(path)
@@ -192,4 +211,7 @@ if __name__ == "__main__":
 
     print("[MINERVA] Online")
 
-    app.run(host="0.0.0.0", port=5000)
+    if PASSWORD == "change-this-password":
+        print("[MINERVA WARNING] Change MINERVA_PASSWORD in .env before relying on this server.")
+
+    app.run(host=MINERVA_HOST, port=MINERVA_PORT)

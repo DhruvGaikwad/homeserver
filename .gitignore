@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+.env
+
+data/*
+!data/.gitkeep
+files_storage/*
+!files_storage/.gitkeep
+
+*.log

@@ -1,21 +1,23 @@
 import os
 import sys
 
-# Add base dir to path
-
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, BASE_DIR)
 
 from flask import Flask, request, jsonify
 import requests
 
+from config import load_env
+
+load_env()
+
 from subordinates.apollo.db import init_db, log_chat
 
-
-# model config 
-
-OLLAMA_URL = "http://localhost:11434/api/generate"
-MODEL = "llama3.2:1b"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434/api/generate")
+MODEL = os.getenv("TARA_MODEL", "llama3.2:1b")
+NUM_PREDICT = int(os.getenv("TARA_NUM_PREDICT", "300"))
+TARA_HOST = os.getenv("TARA_HOST", "0.0.0.0")
+TARA_CORE_PORT = int(os.getenv("TARA_CORE_PORT", "5001"))
 
 
 #app setup
@@ -71,7 +73,7 @@ def command():
         "prompt": full_prompt,
         "stream": False,
         "options": {
-            "num_predict": 300
+            "num_predict": NUM_PREDICT
         }
     }
 
@@ -111,4 +113,4 @@ if __name__ == "__main__":
 
     print("[TARA] Online")
 
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    app.run(host=TARA_HOST, port=TARA_CORE_PORT, debug=False)
