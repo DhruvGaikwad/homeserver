@@ -64,7 +64,15 @@
         class="upload-box"
     >
 
-        <input type="file" name="file" required>
+        <input
+            type="text"
+            name="device_name"
+            value="{{ device_name }}"
+            placeholder="Device folder"
+            required
+        >
+
+        <input type="file" name="files" multiple required>
 
         <button type="submit">Upload</button>
 
@@ -72,21 +80,31 @@
 
     <div class="file-list">
 
-        {% if files %}
+        {% if storage_groups %}
 
-            {% for file in files %}
+            {% for group in storage_groups %}
 
-            <div class="file-item">
+            <div class="device-group">
 
-                <span>{{ file }}</span>
+                <h4>{{ group.label }}</h4>
 
-                <div class="file-actions">
+                {% for file in group.files %}
 
-                    <a href="/download/{{ file }}">Download</a>
+                <div class="file-item">
 
-                    <a href="/delete/{{ file }}">Delete</a>
+                    <span>{{ file }}</span>
+
+                    <div class="file-actions">
+
+                        <a href="/download/{{ group.device|urlencode }}/{{ file|urlencode }}">Download</a>
+
+                        <a href="/delete/{{ group.device|urlencode }}/{{ file|urlencode }}">Delete</a>
+
+                    </div>
 
                 </div>
+
+                {% endfor %}
 
             </div>
 

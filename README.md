@@ -12,6 +12,8 @@ It is designed for a private PC on your own network. Do not port-forward it or e
 - `data/` - local database folder, ignored by git except for `.gitkeep`.
 - `files_storage/` - local uploaded files folder, ignored by git except for `.gitkeep`.
 
+Uploads are saved into device folders inside `files_storage/`. The upload page supports selecting multiple files at once.
+
 ## Fresh Clone Setup
 
 ### Linux, macOS, or Git Bash

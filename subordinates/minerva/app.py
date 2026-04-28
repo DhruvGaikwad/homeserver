@@ -47,6 +47,76 @@ app.config["MAX_CONTENT_LENGTH"] = None
 
 USERNAME = os.getenv("MINERVA_USERNAME", "admin")
 PASSWORD = os.getenv("MINERVA_PASSWORD", "change-this-password")
+ROOT_DEVICE = "storage-root"
+
+
+def guess_device_name():
+    remote_addr = request.remote_addr or "unknown-device"
+    platform = request.user_agent.platform or "device"
+    browser = request.user_agent.browser or "browser"
+
+    return f"{platform}-{browser}-{remote_addr}"
+
+
+def clean_device_name(value):
+    cleaned = secure_filename(value or "")
+
+    if cleaned:
+        return cleaned
+
+    return secure_filename(guess_device_name()) or "unknown-device"
+
+
+def current_device_name():
+    if "device_name" not in session:
+        session["device_name"] = clean_device_name(guess_device_name())
+
+    return session["device_name"]
+
+
+def device_path(device_name):
+    clean_name = clean_device_name(device_name)
+    path = os.path.abspath(os.path.join(UPLOAD_FOLDER, clean_name))
+    upload_root = os.path.abspath(UPLOAD_FOLDER)
+
+    if path != upload_root and not path.startswith(upload_root + os.sep):
+        return None
+
+    return path
+
+
+def storage_groups():
+    groups = []
+    root_files = []
+
+    for item in sorted(os.listdir(UPLOAD_FOLDER)):
+        item_path = os.path.join(UPLOAD_FOLDER, item)
+
+        if os.path.isdir(item_path):
+            files = sorted(
+                filename
+                for filename in os.listdir(item_path)
+                if os.path.isfile(os.path.join(item_path, filename))
+            )
+
+            if files:
+                groups.append({
+                    "device": item,
+                    "label": item.replace("_", " "),
+                    "files": files
+                })
+
+        elif os.path.isfile(item_path):
+            root_files.append(item)
+
+    if root_files:
+        groups.insert(0, {
+            "device": ROOT_DEVICE,
+            "label": "Unsorted",
+            "files": root_files
+        })
+
+    return groups
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -84,11 +154,10 @@ def dashboard():
     if not auth_required():
         return redirect("/login")
 
-    files = sorted(os.listdir(UPLOAD_FOLDER))
-
     return render_template(
         "minerva.html",
-        files=files,
+        storage_groups=storage_groups(),
+        device_name=current_device_name(),
         reply=None,
         user_msg=None
     )
@@ -122,11 +191,10 @@ def chat():
     except Exception:
         reply = "TARA server offline."
 
-    files = sorted(os.listdir(UPLOAD_FOLDER))
-
     return render_template(
         "minerva.html",
-        files=files,
+        storage_groups=storage_groups(),
+        device_name=current_device_name(),
         reply=reply,
         user_msg=user_msg
     )
@@ -143,61 +211,95 @@ def upload():
     if not auth_required():
         return redirect("/login")
 
-    file = request.files.get("file")
+    device_name = clean_device_name(request.form.get("device_name") or current_device_name())
+    session["device_name"] = device_name
 
-    if not file or not file.filename:
+    upload_device_path = device_path(device_name)
+
+    if not upload_device_path:
         return redirect("/")
 
-    filename = secure_filename(file.filename)
+    os.makedirs(upload_device_path, exist_ok=True)
 
-    if not filename:
+    files = request.files.getlist("files") or request.files.getlist("file")
+
+    if not files:
         return redirect("/")
 
-    path = os.path.join(UPLOAD_FOLDER, filename)
+    for file in files:
 
-    with open(path, "wb") as f:
+        if not file or not file.filename:
+            continue
 
-        while True:
+        filename = secure_filename(file.filename)
 
-            chunk = file.stream.read(1024 * 1024)
+        if not filename:
+            continue
 
-            if not chunk:
-                break
+        path = os.path.join(upload_device_path, filename)
 
-            f.write(chunk)
+        with open(path, "wb") as f:
+
+            while True:
+
+                chunk = file.stream.read(1024 * 1024)
+
+                if not chunk:
+                    break
+
+                f.write(chunk)
 
     return redirect("/")
 
 
 #download (kinda confusing but got it done ig )
 
-@app.route("/download/<name>")
-def download(name):
+@app.route("/download/<device>/<name>")
+def download(device, name):
 
     if not auth_required():
         return redirect("/login")
 
+    device_name = clean_device_name(device)
     filename = secure_filename(name)
 
     if not filename:
         return redirect("/")
 
-    return send_from_directory(UPLOAD_FOLDER, filename, as_attachment=True)
+    if device == ROOT_DEVICE:
+        return send_from_directory(UPLOAD_FOLDER, filename, as_attachment=True)
+
+    path = device_path(device_name)
+
+    if not path:
+        return redirect("/")
+
+    return send_from_directory(path, filename, as_attachment=True)
 
 
 #delete
 
-@app.route("/delete/<name>")
-def delete(name):
+@app.route("/delete/<device>/<name>")
+def delete(device, name):
 
     if not auth_required():
         return redirect("/login")
 
+    device_name = clean_device_name(device)
     filename = secure_filename(name)
+
     if not filename:
         return redirect("/")
 
-    path = os.path.join(UPLOAD_FOLDER, filename)
+    if device == ROOT_DEVICE:
+        path = os.path.join(UPLOAD_FOLDER, filename)
+    else:
+        folder = device_path(device_name)
+
+        if not folder:
+            return redirect("/")
+
+        path = os.path.join(folder, filename)
 
     if os.path.exists(path):
         os.remove(path)

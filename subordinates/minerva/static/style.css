@@ -197,6 +197,7 @@ h3 {
 
 .upload-box input {
     flex: 1;
+    min-width: 100%;
 
     background-color: #0F0F0F;
     border: 1px solid #1E1E1E;
@@ -237,6 +238,18 @@ h3 {
 
 .file-list {
     margin-top: 8px;
+}
+
+.device-group {
+    margin-bottom: 14px;
+}
+
+.device-group h4 {
+    color: #ccc;
+    font-size: clamp(11px, 3vw, 13px);
+    letter-spacing: 1px;
+    margin: 0 0 7px;
+    overflow-wrap: anywhere;
 }
 
 .file-item {
@@ -282,12 +295,13 @@ h3 {
 
 .file-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
+    flex-shrink: 0;
 }
 
 .file-actions a {
     text-decoration: none;
-    font-size: clamp(14px, 4vw, 16px);
+    font-size: clamp(10px, 3vw, 12px);
     color: #FF1E00;
     transition: 0.2s;
 }
