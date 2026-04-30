@@ -92,13 +92,30 @@
 
                 <div class="file-item">
 
-                    <span>{{ file }}</span>
+                    {% if file.is_image %}
+                    <a
+                        class="preview-link"
+                        href="/preview/{{ group.device|urlencode }}/{{ file.name|urlencode }}"
+                        target="_blank"
+                    >
+                        <img
+                            class="file-preview"
+                            src="/preview/{{ group.device|urlencode }}/{{ file.name|urlencode }}"
+                            alt="{{ file.name }}"
+                            loading="lazy"
+                        >
+                    </a>
+                    {% else %}
+                    <div class="file-preview file-preview-empty">FILE</div>
+                    {% endif %}
+
+                    <span>{{ file.name }}</span>
 
                     <div class="file-actions">
 
-                        <a href="/download/{{ group.device|urlencode }}/{{ file|urlencode }}">Download</a>
+                        <a href="/download/{{ group.device|urlencode }}/{{ file.name|urlencode }}">Download</a>
 
-                        <a href="/delete/{{ group.device|urlencode }}/{{ file|urlencode }}">Delete</a>
+                        <a href="/delete/{{ group.device|urlencode }}/{{ file.name|urlencode }}">Delete</a>
 
                     </div>
 

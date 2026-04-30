@@ -1,7 +1,8 @@
-from flask import Flask, render_template, request, redirect, session, send_from_directory
+from flask import Flask, render_template, request, redirect, session, send_from_directory, abort
 import os
 import requests
 import sys
+from werkzeug.utils import secure_filename
 
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
@@ -48,6 +49,7 @@ app.config["MAX_CONTENT_LENGTH"] = None
 USERNAME = os.getenv("MINERVA_USERNAME", "admin")
 PASSWORD = os.getenv("MINERVA_PASSWORD", "change-this-password")
 ROOT_DEVICE = "storage-root"
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"}
 
 
 def guess_device_name():
@@ -85,6 +87,25 @@ def device_path(device_name):
     return path
 
 
+def storage_path_for_device(device):
+    if device == ROOT_DEVICE:
+        return UPLOAD_FOLDER
+
+    return device_path(clean_device_name(device))
+
+
+def is_preview_image(filename):
+    _, extension = os.path.splitext(filename.lower())
+    return extension in IMAGE_EXTENSIONS
+
+
+def file_record(filename):
+    return {
+        "name": filename,
+        "is_image": is_preview_image(filename)
+    }
+
+
 def storage_groups():
     groups = []
     root_files = []
@@ -93,17 +114,17 @@ def storage_groups():
         item_path = os.path.join(UPLOAD_FOLDER, item)
 
         if os.path.isdir(item_path):
-            files = sorted(
+            filenames = sorted(
                 filename
                 for filename in os.listdir(item_path)
                 if os.path.isfile(os.path.join(item_path, filename))
             )
 
-            if files:
+            if filenames:
                 groups.append({
                     "device": item,
                     "label": item.replace("_", " "),
-                    "files": files
+                    "files": [file_record(filename) for filename in filenames]
                 })
 
         elif os.path.isfile(item_path):
@@ -113,7 +134,7 @@ def storage_groups():
         groups.insert(0, {
             "device": ROOT_DEVICE,
             "label": "Unsorted",
-            "files": root_files
+            "files": [file_record(filename) for filename in root_files]
         })
 
     return groups
@@ -200,11 +221,6 @@ def chat():
     )
 
 
-#upload 
-
-from werkzeug.utils import secure_filename
-
-
 @app.route("/upload", methods=["POST"])
 def upload():
 
@@ -252,6 +268,25 @@ def upload():
     return redirect("/")
 
 
+@app.route("/preview/<device>/<name>")
+def preview(device, name):
+
+    if not auth_required():
+        return redirect("/login")
+
+    filename = secure_filename(name)
+
+    if not filename or not is_preview_image(filename):
+        abort(404)
+
+    folder = storage_path_for_device(device)
+
+    if not folder:
+        abort(404)
+
+    return send_from_directory(folder, filename)
+
+
 #download (kinda confusing but got it done ig )
 
 @app.route("/download/<device>/<name>")
@@ -260,16 +295,12 @@ def download(device, name):
     if not auth_required():
         return redirect("/login")
 
-    device_name = clean_device_name(device)
     filename = secure_filename(name)
 
     if not filename:
         return redirect("/")
 
-    if device == ROOT_DEVICE:
-        return send_from_directory(UPLOAD_FOLDER, filename, as_attachment=True)
-
-    path = device_path(device_name)
+    path = storage_path_for_device(device)
 
     if not path:
         return redirect("/")
@@ -285,21 +316,17 @@ def delete(device, name):
     if not auth_required():
         return redirect("/login")
 
-    device_name = clean_device_name(device)
     filename = secure_filename(name)
 
     if not filename:
         return redirect("/")
 
-    if device == ROOT_DEVICE:
-        path = os.path.join(UPLOAD_FOLDER, filename)
-    else:
-        folder = device_path(device_name)
+    folder = storage_path_for_device(device)
 
-        if not folder:
-            return redirect("/")
+    if not folder:
+        return redirect("/")
 
-        path = os.path.join(folder, filename)
+    path = os.path.join(folder, filename)
 
     if os.path.exists(path):
         os.remove(path)
