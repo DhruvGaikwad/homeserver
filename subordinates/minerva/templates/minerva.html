@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MINERVA | TARA</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 
 <body>
@@ -55,9 +57,41 @@
 
     <hr>
 
-    <h3>Storage</h3>
+    <div class="section-title">
+        <h3>Storage</h3>
+        <span>{{ storage.free }} free</span>
+    </div>
+
+    <div class="storage-panel">
+        <div class="storage-line">
+            <span>Server Storage</span>
+            <strong>{{ storage.used }} / {{ storage.total }}</strong>
+        </div>
+        <div class="meter">
+            <span style="width: {{ storage.used_percent }}%"></span>
+        </div>
+    </div>
+
+    <div class="transfer-panel">
+        <div class="transfer-row">
+            <span>Upload</span>
+            <div class="progress-track">
+                <span id="uploadProgressBar"></span>
+            </div>
+            <output id="uploadProgressText">Idle</output>
+        </div>
+
+        <div class="transfer-row">
+            <span>Download</span>
+            <div class="progress-track">
+                <span id="downloadProgressBar"></span>
+            </div>
+            <output id="downloadProgressText">Idle</output>
+        </div>
+    </div>
 
     <form
+        id="uploadForm"
         method="POST"
         action="/upload"
         enctype="multipart/form-data"
@@ -113,7 +147,11 @@
 
                     <div class="file-actions">
 
-                        <a href="/download/{{ group.device|urlencode }}/{{ file.name|urlencode }}">Download</a>
+                        <a
+                            class="download-link"
+                            href="/download/{{ group.device|urlencode }}/{{ file.name|urlencode }}"
+                            data-filename="{{ file.name }}"
+                        >Download</a>
 
                         <a href="/delete/{{ group.device|urlencode }}/{{ file.name|urlencode }}">Delete</a>
 

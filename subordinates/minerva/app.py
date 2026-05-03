@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect, session, send_from_directory, abort
 import os
 import requests
+import shutil
 import sys
 from werkzeug.utils import secure_filename
 
@@ -106,6 +107,29 @@ def file_record(filename):
     }
 
 
+def format_bytes(size):
+    size = float(size)
+
+    for unit in ["B", "KB", "MB", "GB", "TB"]:
+        if size < 1024 or unit == "TB":
+            return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
+
+        size /= 1024
+
+
+def storage_status():
+    usage = shutil.disk_usage(UPLOAD_FOLDER)
+    used = usage.total - usage.free
+    used_percent = round((used / usage.total) * 100, 1) if usage.total else 0
+
+    return {
+        "total": format_bytes(usage.total),
+        "used": format_bytes(used),
+        "free": format_bytes(usage.free),
+        "used_percent": used_percent
+    }
+
+
 def storage_groups():
     groups = []
     root_files = []
@@ -178,6 +202,7 @@ def dashboard():
     return render_template(
         "minerva.html",
         storage_groups=storage_groups(),
+        storage=storage_status(),
         device_name=current_device_name(),
         reply=None,
         user_msg=None
@@ -215,6 +240,7 @@ def chat():
     return render_template(
         "minerva.html",
         storage_groups=storage_groups(),
+        storage=storage_status(),
         device_name=current_device_name(),
         reply=reply,
         user_msg=user_msg
